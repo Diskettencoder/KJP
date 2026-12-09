@@ -1,8 +1,8 @@
 {
   "version": 4,
-  "updatedAt": "2026-12-09T13:00:44.488Z",
+  "updatedAt": "2026-12-09T13:00:53.865Z",
   "prefix": "ReOS-",
-  "nextNumber": 27,
+  "nextNumber": 28,
   "syncKey": "v1:077f131d2036781f17067a6572090434260a2905333a2434754d473a03316f0630251c6c456a670432211657343a3a1b2b4726777f4b3910320e173a19256a45594a4c266a4d14066f122d2a430d657b007a0a100b133507141f72",
   "entries": [
     {
@@ -159,6 +159,12 @@
       "hash": "d3928ceb791270562f0f18bee17ea50a69fa495ce417b2c3dbb7ef7ca7ccc1a3",
       "invoiceNumber": "ReOS-00026",
       "numericNo": 26,
+      "invoiceDate": "09.12.2026"
+    },
+    {
+      "hash": "176f8a00a622ea2b6e4444e5c66292232766870da5ccec4d851e425de386148e",
+      "invoiceNumber": "ReOS-00027",
+      "numericNo": 27,
       "invoiceDate": "09.12.2026"
     }
   ]
