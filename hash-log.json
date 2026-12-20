@@ -196,12 +196,6 @@
       "invoiceNumber": "ReOS-00032",
       "numericNo": 32,
       "invoiceDate": "20.12.2026"
-    },
-    {
-      "hash": "17c4376c7ffa400f1ec157a94a5dcd31d86c854e3a8c3dd655ea849ec602edea",
-      "invoiceNumber": "ReOS-00033",
-      "numericNo": 33,
-      "invoiceDate": "20.12.2026"
     }
   ]
 }
