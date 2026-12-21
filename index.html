@@ -9,7 +9,7 @@
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- PDF.js for client-side PDF parsing -->
@@ -24,6 +24,11 @@
     .drop-zone-active {
       border-color: #2563eb !important;
       background-color: #eff6ff !important;
+      transform: scale(1.01);
+    }
+    .revoke-drop-zone-active {
+      border-color: #e11d48 !important;
+      background-color: #fff1f2 !important;
       transform: scale(1.01);
     }
     /* Custom A4 Aspect Ratio Paper Preview */
@@ -73,15 +78,25 @@
 
       <!-- Idiot-proof Drag & Drop Card -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-        <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
           <h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wider flex items-center gap-2">
             <i data-lucide="file-up" class="w-4 h-4 text-blue-600"></i>
             Beleg hier reinziehen
           </h2>
-          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 cursor-pointer select-none">
-            <input type="checkbox" id="autoDownloadToggle" checked class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-            Sofort-Download
-          </label>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 cursor-pointer select-none">
+              <input type="checkbox" id="autoDownloadToggle" checked class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+              Sofort-Download
+            </label>
+            <button
+              id="reportProblemBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg px-2.5 py-1.5 transition cursor-pointer"
+            >
+              <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+              <span>Problem melden</span>
+            </button>
+          </div>
         </div>
 
         <!-- Drop Zone -->
@@ -126,24 +141,27 @@
       <div id="activePreviewContainer" class="hidden flex-col gap-6">
         <!-- Quick Action Bar -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5">
+          <div class="flex items-center gap-2.5 flex-wrap">
             <div id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
             <div>
               <span id="currentDocTitle" class="text-sm font-semibold text-slate-900">Vorschau</span>
             </div>
+            <span id="revokedStatusBadge" class="hidden text-[11px] font-bold uppercase tracking-wider bg-red-100 text-red-700 border border-red-200 px-2 py-0.5 rounded-md">
+              STORNIERT
+            </span>
           </div>
 
           <div class="flex items-center gap-2">
-            <button id="downloadCurrentPdfBtn" class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-sm transition">
+            <button id="downloadCurrentPdfBtn" class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-sm transition cursor-pointer">
               <i data-lucide="file-down" class="w-4 h-4"></i>
-              <span>PDF-Rechnung herunterladen</span>
+              <span id="downloadBtnLabel">PDF-Rechnung herunterladen</span>
             </button>
           </div>
         </div>
 
         <!-- Visual A4 Invoice Sheet Preview -->
         <div class="bg-slate-200/70 rounded-2xl p-4 sm:p-8 flex justify-center overflow-x-auto">
-          <div id="invoicePreviewSheet" class="a4-preview bg-white w-full max-w-[680px] text-slate-900 p-8 sm:p-12 flex flex-col justify-between text-[11px] leading-relaxed relative rounded-sm border border-slate-300">
+          <div id="invoicePreviewSheet" class="a4-preview bg-white w-full max-w-[680px] text-slate-900 p-8 sm:p-12 flex flex-col justify-between text-[11px] leading-relaxed relative rounded-sm border border-slate-300 overflow-hidden">
             <!-- Rendered dynamically after a PDF is dropped -->
           </div>
         </div>
@@ -151,6 +169,134 @@
 
     </div>
   </main>
+
+  <!-- Problem melden Modal (Support Contact OR Invoice Cancellation/Revocation) -->
+  <div id="problemReportModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 space-y-5">
+      <!-- Modal Header -->
+      <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="alert-circle" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Problem melden</h3>
+            <p class="text-xs text-slate-600 mt-0.5">
+              Wähle aus, wobei du Unterstützung benötigst oder ob eine bereits erstellte Rechnung storniert werden soll.
+            </p>
+          </div>
+        </div>
+        <button id="closeProblemModalBtn" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- View 1: Two-Column Choice (Left: Site issue | Right: Unpaid/Cancelled Invoice) -->
+      <div id="problemChoiceView" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Left Option: Site doesn't work as expected -->
+        <button
+          id="problemNotWorkingBtn"
+          type="button"
+          class="group text-left bg-slate-50 hover:bg-amber-50/70 border-2 border-slate-200 hover:border-amber-400 rounded-2xl p-5 transition-all duration-150 flex flex-col justify-between gap-4 cursor-pointer"
+        >
+          <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center group-hover:scale-105 transition-transform">
+            <i data-lucide="wrench" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h4 class="text-sm font-bold text-slate-900 mb-1">
+              Die Seite funktioniert nicht wie erwartet
+            </h4>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Es tritt ein Fehler auf, Daten werden falsch erkannt oder etwas verhält sich unerwartet.
+            </p>
+          </div>
+          <div class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
+            <span>Hilfe anzeigen</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </div>
+        </button>
+
+        <!-- Right Option: Uploaded an unpaid / cancelled invoice -->
+        <button
+          id="problemRevokeBtn"
+          type="button"
+          class="group text-left bg-slate-50 hover:bg-rose-50/70 border-2 border-slate-200 hover:border-rose-400 rounded-2xl p-5 transition-all duration-150 flex flex-col justify-between gap-4 cursor-pointer"
+        >
+          <div class="w-12 h-12 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center group-hover:scale-105 transition-transform">
+            <i data-lucide="file-x-2" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h4 class="text-sm font-bold text-slate-900 mb-1">
+              Ich habe eine unbezahlte / stornierte Rechnung hochgeladen
+            </h4>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Markiert den Beleg dauerhaft als storniert im Log und erzeugt sofort die ausgegraute Storno-PDF.
+            </p>
+          </div>
+          <div class="inline-flex items-center gap-1 text-xs font-semibold text-rose-700">
+            <span>Beleg stornieren</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </div>
+        </button>
+      </div>
+
+      <!-- View 2A: Support Contact Message (Same wording as existing error message) -->
+      <div id="problemContactView" class="hidden space-y-4">
+        <div class="bg-amber-50 border border-amber-300 rounded-2xl p-5 flex items-start gap-3.5">
+          <i data-lucide="alert-triangle" class="w-6 h-6 text-amber-600 shrink-0 mt-0.5"></i>
+          <div class="space-y-1.5 text-sm text-amber-950">
+            <h4 class="font-bold">Die Seite funktioniert nicht wie erwartet</h4>
+            <p class="text-xs sm:text-sm leading-relaxed">
+              Bitte lade ausschließlich unveränderte Original-SumUp-Belege als PDF hoch (keine Scans, Fotos oder andere Dokumente). Falls du einen korrekten SumUp-Beleg hochgeladen hast oder die Seite nicht wie erwartet funktioniert, kontaktiere bitte Jan über Sabine Ahrens-Eipper.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+          <button id="backFromContactBtn" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 rounded-lg transition cursor-pointer">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Zurück</span>
+          </button>
+          <button id="closeAfterContactBtn" type="button" class="bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold px-5 py-2 rounded-xl transition cursor-pointer">
+            Verstanden
+          </button>
+        </div>
+      </div>
+
+      <!-- View 2B: Revoke Receipt Drag & Drop Zone -->
+      <div id="problemRevokeView" class="hidden space-y-4">
+        <div id="revokeDropZone" class="border-2 border-dashed border-rose-300 hover:border-rose-500 rounded-2xl p-8 text-center transition-all duration-200 cursor-pointer bg-rose-50/40 hover:bg-rose-50 group">
+          <input type="file" id="revokeFileInput" accept="application/pdf" multiple class="hidden" />
+          <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 mx-auto flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+            <i data-lucide="file-x" class="w-7 h-7"></i>
+          </div>
+          <p class="text-base font-bold text-slate-900 mb-0.5">
+            Zu stornierenden Beleg hochladen
+          </p>
+          <p class="text-xs text-slate-600 mb-4">
+            SumUp-Beleg hierher ziehen oder klicken zum Auswählen
+          </p>
+          <div class="inline-flex items-center gap-2 text-xs font-medium text-rose-700 bg-white border border-rose-200 rounded-full px-3.5 py-1">
+            <i data-lucide="stamp" class="w-3.5 h-3.5"></i>
+            Log-Eintrag wird als STORNIERT markiert · Storno-PDF wird sofort erstellt
+          </div>
+        </div>
+
+        <!-- Inline status feedback inside modal -->
+        <div id="revokeModalStatus" class="hidden rounded-xl p-3.5 text-xs font-medium border"></div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+          <button id="backFromRevokeBtn" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 rounded-lg transition cursor-pointer">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Zurück</span>
+          </button>
+          <button id="cancelRevokeBtn" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-4 py-2 rounded-lg transition cursor-pointer">
+            Abbrechen
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Fallback Tax Selection Pop-up Modal (ONLY shown automatically when 7% vs 19% equation fails/is ambiguous) -->
   <div id="taxFallbackModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
@@ -167,7 +313,7 @@
             </p>
           </div>
         </div>
-        <button id="closeTaxModalBtn" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+        <button id="closeTaxModalBtn" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -181,9 +327,9 @@
       <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
         <span class="font-medium text-slate-700">Versandkosten-Steuersatz laut Shop:</span>
         <div class="flex items-center gap-1.5" id="taxModalShipRateGroup">
-          <button type="button" data-ship-rate="0" class="ship-rate-btn px-2.5 py-1 rounded-lg border text-xs font-medium transition">0% (wie im Beleg)</button>
-          <button type="button" data-ship-rate="0.07" class="ship-rate-btn px-2.5 py-1 rounded-lg border text-xs font-medium transition">7%</button>
-          <button type="button" data-ship-rate="0.19" class="ship-rate-btn px-2.5 py-1 rounded-lg border text-xs font-medium transition">19%</button>
+          <button type="button" data-ship-rate="0" class="ship-rate-btn px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer">0% (wie im Beleg)</button>
+          <button type="button" data-ship-rate="0.07" class="ship-rate-btn px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer">7%</button>
+          <button type="button" data-ship-rate="0.19" class="ship-rate-btn px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer">19%</button>
         </div>
       </div>
 
@@ -200,9 +346,9 @@
       </div>
 
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
-        <button id="applyTaxModalBtn" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+        <button id="applyTaxModalBtn" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-xs transition flex items-center justify-center gap-2 cursor-pointer">
           <i data-lucide="check" class="w-4 h-4"></i>
-          <span>Übernehmen & PDF-Rechnung herunterladen</span>
+          <span>Übernehmen &amp; PDF-Rechnung herunterladen</span>
         </button>
       </div>
     </div>
@@ -223,7 +369,7 @@
             </p>
           </div>
         </div>
-        <button id="closeGithubModalBtn" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+        <button id="closeGithubModalBtn" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -248,10 +394,10 @@
       </div>
 
       <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
-        <button id="clearGithubTokenBtn" type="button" class="text-xs text-slate-500 hover:text-red-600 px-3 py-2 rounded-lg transition">
+        <button id="clearGithubTokenBtn" type="button" class="text-xs text-slate-500 hover:text-red-600 px-3 py-2 rounded-lg transition cursor-pointer">
           Verbindung zurücksetzen
         </button>
-        <button id="saveGithubTokenBtn" type="button" class="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-xl shadow-xs transition flex items-center gap-2">
+        <button id="saveGithubTokenBtn" type="button" class="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
           <i data-lucide="save" class="w-4 h-4"></i>
           <span>Einmalig aktivieren &amp; speichern</span>
         </button>
@@ -334,17 +480,19 @@
         ]
       },
       customLogoDataUrl: null,
+      grayLogoDataUrl: null, // Grayscale + faded version for revoked PDFs
       logoAspectRatio: 360 / 160,
-      // STRICT PRIVACY: Stores ONLY { hash, invoiceNumber, numericNo, invoiceDate }
+      // STRICT PRIVACY: Stores ONLY { hash, invoiceNumber, numericNo, invoiceDate, revoked }
       hashRegistry: new Map(),
       githubFileSha: null,
       githubToken: localStorage.getItem(GH_TOKEN_STORAGE_KEY) || '',
       pendingFilesAfterToken: null,
+      pendingRevokeFilesAfterToken: null,
       currentInvoice: null
     };
 
     // =========================================================================
-    // 2. SVG LOGO LOADER (PRESERVING EXACT ASPECT RATIO FOR PDF & HEADER)
+    // 2. SVG LOGO LOADER (COLOR & GRAYED-OUT VERSION FOR REVOKED PDFs)
     // =========================================================================
     async function initLogo() {
       const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 160" width="360" height="160">
@@ -417,12 +565,42 @@
           }
           const targetH = 320;
           const targetW = Math.round(targetH * state.logoAspectRatio);
+
+          // 1. Standard crisp logo canvas
           const canvas = document.createElement('canvas');
           canvas.width = targetW;
           canvas.height = targetH;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, targetW, targetH);
           state.customLogoDataUrl = canvas.toDataURL('image/png');
+
+          // 2. Grayed-out faded logo canvas (pixel-level grayscale for universal Safari/Chrome/Firefox support)
+          try {
+            const grayCanvas = document.createElement('canvas');
+            grayCanvas.width = targetW;
+            grayCanvas.height = targetH;
+            const gCtx = grayCanvas.getContext('2d');
+            gCtx.drawImage(img, 0, 0, targetW, targetH);
+            const imgData = gCtx.getImageData(0, 0, targetW, targetH);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const alpha = d[i + 3];
+              if (alpha > 0) {
+                const lum = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+                // Blend luminance towards light gray (210) so it looks authentically grayed-out on white paper
+                const faded = Math.round(lum * 0.45 + 150);
+                d[i] = faded;
+                d[i + 1] = faded;
+                d[i + 2] = faded;
+                d[i + 3] = Math.round(alpha * 0.65);
+              }
+            }
+            gCtx.putImageData(imgData, 0, 0);
+            state.grayLogoDataUrl = grayCanvas.toDataURL('image/png');
+          } catch (_) {
+            state.grayLogoDataUrl = state.customLogoDataUrl;
+          }
+
           URL.revokeObjectURL(blobUrl);
           resolve();
         };
@@ -439,11 +617,6 @@
     // =========================================================================
     const OBFUSCATION_SALT = 'KJP_ReOS_2026_Sync_Salt_#91';
 
-    /**
-     * Obfuscates the repo-scoped token before storing it in `hash-log.json` so
-     * GitHub's push scanner never flags/revokes it, while any device opening
-     * `https://diskettencoder.github.io/KJP/` can automatically decode it on load.
-     */
     function obfuscateSyncKey(rawToken) {
       if (!rawToken) return '';
       const normalized = rawToken
@@ -511,7 +684,6 @@
         for (const item of entries) {
           if (item && item.hash && item.invoiceNumber) {
             const invStr = String(item.invoiceNumber);
-            // Only include entries from the ReOS- cycle so old RE- tests don't shift the counter to 10000
             if (!invStr.startsWith(INVOICE_PREFIX)) continue;
 
             const num = Number(item.numericNo) || parseInt(invStr.replace(/\D/g, ''), 10) || 0;
@@ -519,20 +691,26 @@
 
             const primaryHash = String(item.hash).trim();
 
-            // Check if we already have an entry for this invoiceNumber
             let existingKey = null;
+            let existingEntry = null;
             for (const [k, v] of state.hashRegistry.entries()) {
               if (v.numericNo === num || k === primaryHash) {
                 existingKey = k;
+                existingEntry = v;
                 break;
               }
             }
+
+            const isRevoked = replaceExisting
+              ? Boolean(item.revoked)
+              : Boolean(item.revoked || (existingEntry && existingEntry.revoked));
 
             const sanitized = {
               hash: primaryHash,
               invoiceNumber: formatInvoiceNo(INVOICE_PREFIX, num),
               numericNo: num,
-              invoiceDate: String(item.invoiceDate || '').trim()
+              invoiceDate: String(item.invoiceDate || '').trim(),
+              revoked: isRevoked
             };
 
             if (existingKey && existingKey !== primaryHash) {
@@ -591,7 +769,8 @@
             hash: e.hash,
             invoiceNumber: e.invoiceNumber,
             numericNo: e.numericNo,
-            invoiceDate: e.invoiceDate
+            invoiceDate: e.invoiceDate,
+            ...(e.revoked ? { revoked: true } : {})
           }))
         };
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
@@ -638,8 +817,6 @@
       }
 
       try {
-        // Always resolve the latest commit SHA on `main` (works with or without token on public repos)
-        // so that deleting `hash-log.json` on GitHub is detected immediately without CDN caching.
         let refTarget = branch;
         try {
           const commitRes = await fetch(
@@ -659,7 +836,6 @@
         const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${filePath}?ref=${refTarget}&t=${Date.now()}`;
         let res = await fetch(apiUrl, { headers, cache: 'no-store' });
 
-        // If a stale local token caused 401/403, clear it and retry unauthenticated
         if ((res.status === 401 || res.status === 403) && state.githubToken) {
           state.githubToken = '';
           localStorage.removeItem(GH_TOKEN_STORAGE_KEY);
@@ -673,7 +849,6 @@
         }
 
         if (res.status === 404) {
-          // `hash-log.json` was deleted on GitHub -> Reset counter to ReOS-00001 and clear local cache!
           state.githubFileSha = null;
           state.hashRegistry.clear();
           state.presets.nextNumber = START_INVOICE_NUMBER;
@@ -687,7 +862,6 @@
             return created;
           }
 
-          // Clear stored token so the website asks for the token again
           state.githubToken = '';
           localStorage.removeItem(GH_TOKEN_STORAGE_KEY);
           updateGithubSyncUI('idle');
@@ -706,7 +880,6 @@
           const jsonText = decodeBase64UTF8(data.content);
           const parsed = JSON.parse(jsonText);
 
-          // Automatically adopt the shared syncKey from hash-log.json on any new device!
           if (parsed.syncKey && !state.githubToken) {
             const restoredToken = deobfuscateSyncKey(parsed.syncKey);
             if (restoredToken) {
@@ -747,7 +920,7 @@
 
       const buildPayload = () => {
         const fileData = {
-          version: 4,
+          version: 5,
           updatedAt: new Date().toISOString(),
           prefix: INVOICE_PREFIX,
           nextNumber: state.presets.nextNumber,
@@ -759,7 +932,8 @@
               hash: e.hash,
               invoiceNumber: e.invoiceNumber,
               numericNo: e.numericNo,
-              invoiceDate: e.invoiceDate
+              invoiceDate: e.invoiceDate,
+              ...(e.revoked ? { revoked: true } : {})
             }))
         };
         const body = {
@@ -819,7 +993,6 @@
       loadLocalRegistry();
       updateCounterUI();
 
-      // Pull `hash-log.json` from GitHub. If it was deleted (404), everything resets to ReOS-00001
       const logExists = await syncFromGitHub({ allowCreateIfMissing: false });
       updateGithubSyncUI();
 
@@ -830,17 +1003,18 @@
       }
     }
 
-    async function saveHashMapping(entry) {
+    async function saveHashMapping(entry, customCommitMessage = '') {
       if (entry.oldHashKey && entry.oldHashKey !== entry.hash) {
         state.hashRegistry.delete(entry.oldHashKey);
       }
 
-      // Store ONLY the single current hash, invoiceNumber, numericNo, and original invoiceDate
+      // Store ONLY hash, invoiceNumber, numericNo, original invoiceDate, and revoked status
       const minimalEntry = {
         hash: String(entry.hash),
         invoiceNumber: String(entry.invoiceNumber),
         numericNo: Number(entry.numericNo),
-        invoiceDate: String(entry.invoiceDate)
+        invoiceDate: String(entry.invoiceDate),
+        revoked: Boolean(entry.revoked)
       };
 
       state.hashRegistry.set(minimalEntry.hash, minimalEntry);
@@ -848,7 +1022,8 @@
       updateCounterUI();
 
       if (state.githubToken) {
-        await pushLogToGitHub(`Rechnung ${minimalEntry.invoiceNumber} geloggt`);
+        const msg = customCommitMessage || `Rechnung ${minimalEntry.invoiceNumber} geloggt`;
+        await pushLogToGitHub(msg);
       }
     }
 
@@ -873,10 +1048,6 @@
         .replace(/[^a-z0-9]/g, '');
     }
 
-    /**
-     * Strips dynamic download timestamps (e.g. "2026/11/11 09:28:23" or "11.11.2026")
-     * that SumUp injects at the moment of downloading the receipt PDF.
-     */
     function stripDynamicTimestamps(str) {
       return String(str || '')
         .replace(/\b\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}\b/g, ' ')
@@ -884,17 +1055,7 @@
         .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ');
     }
 
-    /**
-     * Computes a set of deterministic hashes for a receipt so that duplicate detection
-     * works 100% reliably across Windows, macOS, iOS, Android, Chrome, Safari, and Firefox —
-     * even if the receipt PDF is downloaded from SumUp on a different day or time:
-     * 1. `semanticHash`: Based on order number, customer/address, gross total, shipping, tax, and item prices (NO date!).
-     * 2. `fromPaymentHash`: Content starting from "Zahlungsmethode" onwards (excluding header timestamp).
-     * 3. `canonicalTextHash`: Pure alphanumeric stream with all timestamps stripped.
-     * 4. `sortedTokenHash`: Sorted alphanumeric tokens with all timestamps stripped.
-     */
     async function computeReceiptHashes(rawTokens, allLines, parsedData) {
-      // Strip dynamic download dates/times from tokens and lines
       const timelessTokens = rawTokens
         .map(t => stripDynamicTimestamps(t).trim())
         .filter(Boolean);
@@ -902,7 +1063,6 @@
         .map(l => stripDynamicTimestamps(l).trim())
         .filter(Boolean);
 
-      // 1. Content from "Zahlungsmethode" onwards (+ order number), ignoring the top timestamp block
       const fullTimelessText = timelessLines.join('\n');
       const paymentIdx = fullTimelessText.toLowerCase().indexOf('zahlungsmethode');
       const bodyFromPayment = paymentIdx !== -1
@@ -912,11 +1072,9 @@
         `ord:${normalizeAsciiAlnum(parsedData.orderNo)}|` + normalizeAsciiAlnum(bodyFromPayment)
       );
 
-      // 2. Canonical continuous alphanumeric stream without timestamps
       const canonicalStream = timelessTokens.map(normalizeAsciiAlnum).join('');
       const canonicalTextHash = await sha256Hex(canonicalStream);
 
-      // 3. Sorted bag of alphanumeric tokens without timestamps
       const allWords = timelessLines
         .join(' ')
         .normalize('NFC')
@@ -928,7 +1086,6 @@
         .match(/[a-z0-9]+/g) || [];
       const sortedTokenHash = await sha256Hex([...allWords].sort().join('|'));
 
-      // 4. Semantic receipt fingerprint WITHOUT orderDate (immune to re-downloading on another day)
       const itemFingerprints = (parsedData.items || [])
         .map(it => `${it.qty}x${Number(it.unitGross).toFixed(2)}=${Number(it.totalGross).toFixed(2)}`)
         .sort()
@@ -1028,7 +1185,7 @@
         orderNo = orderMatch[1];
       }
 
-      // 2. Order Date & Customer Name (e.g. "2026/11/10 16:36:00 Katharina Poppe")
+      // 2. Order Date & Customer Name
       for (const line of lines) {
         const dtMatch = line.match(/(\d{4})[\/\-](\d{2})[\/\-](\d{2})\s+\d{2}:\d{2}(?::\d{2})?\s*(.*)/);
         if (dtMatch) {
@@ -1147,7 +1304,7 @@
         }
       }
 
-      // 5. Extract Summary Totals (Zwischensumme, Versand, Steuer, Gesamtbetrag)
+      // 5. Extract Summary Totals
       const findAmountForKeyword = (regex) => {
         for (let i = 0; i < lines.length; i++) {
           if (regex.test(lines[i])) {
@@ -1174,7 +1331,6 @@
       const foundTax = findAmountForKeyword(/^Steuer/i);
       const foundTotal = findAmountForKeyword(/^Gesamtbetrag/i);
 
-      // Handle grouped block layout ("Zwischensumme" / "Versand" followed by prices)
       for (let i = 0; i < lines.length - 1; i++) {
         if (/^Zwischensumme$/i.test(lines[i].trim()) && /^Versand$/i.test(lines[i + 1].trim())) {
           const subsequentPrices = [];
@@ -1201,7 +1357,6 @@
       const now = new Date();
       const todayFormatted = `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${now.getFullYear()}`;
 
-      // Strict check: Only accept genuine SumUp receipts where order number, customer/address, items, and total were extracted
       const isValidReceipt = Boolean(
         orderNo &&
         (customerName || addressLines.length > 0) &&
@@ -1348,8 +1503,8 @@
                 <div class="text-[11px] text-slate-500">${it.qty} × ${formatEUR(it.unitGross, '€')} = ${formatEUR(it.totalGross, '€')} brutto</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" data-item-idx="${idx}" data-rate="0.07" class="item-rate-btn px-2.5 py-1 rounded-lg border text-xs font-semibold transition ${Math.abs(activeRate - 0.07) < 0.001 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-300'}">7% (Buch)</button>
-                <button type="button" data-item-idx="${idx}" data-rate="0.19" class="item-rate-btn px-2.5 py-1 rounded-lg border text-xs font-semibold transition ${Math.abs(activeRate - 0.19) < 0.001 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-300'}">19% (Spiel/Karten)</button>
+                <button type="button" data-item-idx="${idx}" data-rate="0.07" class="item-rate-btn px-2.5 py-1 rounded-lg border text-xs font-semibold transition cursor-pointer ${Math.abs(activeRate - 0.07) < 0.001 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-300'}">7% (Buch)</button>
+                <button type="button" data-item-idx="${idx}" data-rate="0.19" class="item-rate-btn px-2.5 py-1 rounded-lg border text-xs font-semibold transition cursor-pointer ${Math.abs(activeRate - 0.19) < 0.001 ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-300'}">19% (Spiel/Karten)</button>
               </div>
             </div>
           `;
@@ -1367,9 +1522,9 @@
         document.querySelectorAll('#taxModalShipRateGroup .ship-rate-btn').forEach(btn => {
           const r = Number(btn.getAttribute('data-ship-rate'));
           if (Math.abs(r - modalDraftShipRate) < 0.001) {
-            btn.className = 'ship-rate-btn px-2.5 py-1 rounded-lg border text-xs font-semibold transition bg-blue-600 text-white border-blue-600';
+            btn.className = 'ship-rate-btn px-2.5 py-1 rounded-lg border text-xs font-semibold transition cursor-pointer bg-blue-600 text-white border-blue-600';
           } else {
-            btn.className = 'ship-rate-btn px-2.5 py-1 rounded-lg border text-xs font-medium transition bg-white text-slate-700 border-slate-300';
+            btn.className = 'ship-rate-btn px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer bg-white text-slate-700 border-slate-300';
           }
           btn.onclick = () => {
             modalDraftShipRate = r;
@@ -1412,11 +1567,9 @@
     }
 
     // =========================================================================
-    // 7. PROCESS UPLOADED RECEIPT (GITHUB SYNC + HASH CHECK + DOWNLOAD)
+    // 7. PROCESS UPLOADED RECEIPT (NORMAL & REVOKED HANDLING)
     // =========================================================================
     async function processReceiptData(parsedData, hashBundle, sourceLabel = 'Beleg') {
-      // Pull the latest hash-log.json from GitHub right before assigning a number.
-      // If hash-log.json was deleted on GitHub, syncFromGitHub resets the counter & token!
       const synced = await syncFromGitHub({ allowCreateIfMissing: false });
       if (!synced && !state.githubToken) {
         if (typeof window.__openGithubModal === 'function') {
@@ -1435,23 +1588,31 @@
       let assignedNumericNo = 0;
       let assignedInvoiceDate = parsedData.invoiceDate;
       let isDuplicate = false;
+      let isRevoked = false;
 
       const matchedEntry = findMatchingRegistryEntry(allHashes);
 
       if (matchedEntry) {
-        // DUPLICATE CONTENT DETECTED -> Jump back to original invoice number AND original invoice date!
         assignedInvoiceNo = matchedEntry.invoiceNumber;
         assignedNumericNo = matchedEntry.numericNo;
         assignedInvoiceDate = matchedEntry.invoiceDate;
         isDuplicate = true;
+        isRevoked = Boolean(matchedEntry.revoked);
 
-        showBanner(
-          'warning',
-          `Bereits erstellter Beleg erkannt (${sourceLabel})`,
-          `Für dieses Dokument wurde bereits am ${assignedInvoiceDate} die Rechnung ${assignedInvoiceNo} generiert. Rechnungsnummer und ursprüngliches Rechnungsdatum wurden wiederhergestellt.`
-        );
+        if (isRevoked) {
+          showBanner(
+            'error',
+            `Stornierte Rechnung erkannt (${sourceLabel})`,
+            `Die Rechnung ${assignedInvoiceNo} vom ${assignedInvoiceDate} ist im Log als STORNIERT (revoked) markiert. Es wird die ausgegraute Storno-PDF mit Wasserzeichen ausgegeben.`
+          );
+        } else {
+          showBanner(
+            'warning',
+            `Bereits erstellter Beleg erkannt (${sourceLabel})`,
+            `Für dieses Dokument wurde bereits am ${assignedInvoiceDate} die Rechnung ${assignedInvoiceNo} generiert. Rechnungsnummer und ursprüngliches Rechnungsdatum wurden wiederhergestellt.`
+          );
+        }
       } else {
-        // NEW RECEIPT -> Assign next chronological invoice number & lock in today's invoiceDate forever
         assignedNumericNo = Math.max(START_INVOICE_NUMBER, state.presets.nextNumber);
         assignedInvoiceNo = formatInvoiceNo(state.presets.prefix, assignedNumericNo);
         assignedInvoiceDate = parsedData.invoiceDate;
@@ -1461,7 +1622,8 @@
           hash: primaryHash,
           invoiceNumber: assignedInvoiceNo,
           numericNo: assignedNumericNo,
-          invoiceDate: assignedInvoiceDate
+          invoiceDate: assignedInvoiceDate,
+          revoked: false
         });
 
         showBanner(
@@ -1471,7 +1633,6 @@
         );
       }
 
-      // Check if 7% vs 19% equation is uniquely solvable
       const taxSolveResult = solveTaxSplit(parsedData.items, parsedData.shippingGross, parsedData.taxAmount);
 
       state.currentInvoice = {
@@ -1480,6 +1641,7 @@
         invoiceDate: assignedInvoiceDate,
         contentHash: primaryHash,
         isDuplicate,
+        isRevoked,
         manualTaxSolution: taxSolveResult.unique ? taxSolveResult.solution : null
       };
 
@@ -1487,15 +1649,89 @@
       updateCounterUI();
 
       if (!taxSolveResult.unique) {
-        // ONLY when automatic calculation fails or is ambiguous -> Open fallback popup!
         openTaxFallbackModal(state.currentInvoice, taxSolveResult.reason);
         return;
       }
 
+      // Always output revoked PDF on re-upload, or normal PDF when Sofort-Download is checked
       const autoDownload = document.getElementById('autoDownloadToggle')?.checked;
-      if (autoDownload) {
+      if (autoDownload || isRevoked) {
         generateAndDownloadPdf(state.currentInvoice);
       }
+    }
+
+    /**
+     * Matches an uploaded receipt against the GitHub log, marks the entry as `revoked: true`,
+     * pushes the updated log back to GitHub, renders the grayed-out watermarked preview,
+     * and immediately downloads the revoked PDF.
+     */
+    async function processRevokeReceiptData(parsedData, hashBundle, sourceLabel = 'Beleg') {
+      const synced = await syncFromGitHub({ allowCreateIfMissing: false });
+      if (!synced && !state.githubToken) {
+        return { ok: false, reason: 'missing_token' };
+      }
+
+      const { primaryHash, allHashes } = typeof hashBundle === 'object' && hashBundle !== null
+        ? hashBundle
+        : { primaryHash: String(hashBundle), allHashes: [String(hashBundle)] };
+
+      const matchedEntry = findMatchingRegistryEntry(allHashes);
+
+      if (!matchedEntry) {
+        return {
+          ok: false,
+          reason: 'not_found',
+          message: `Der Beleg „${sourceLabel}“ (Bestellung #${parsedData.orderNo}) wurde nicht im Rechnungs-Log gefunden. Nur bereits erzeugte Rechnungen können storniert werden.`
+        };
+      }
+
+      const wasAlreadyRevoked = Boolean(matchedEntry.revoked);
+
+      // Persist `revoked: true` into local registry & GitHub `hash-log.json`
+      if (!wasAlreadyRevoked) {
+        await saveHashMapping(
+          {
+            hash: matchedEntry.hash,
+            invoiceNumber: matchedEntry.invoiceNumber,
+            numericNo: matchedEntry.numericNo,
+            invoiceDate: matchedEntry.invoiceDate,
+            revoked: true
+          },
+          `Rechnung ${matchedEntry.invoiceNumber} storniert (revoked)`
+        );
+      }
+
+      const taxSolveResult = solveTaxSplit(parsedData.items, parsedData.shippingGross, parsedData.taxAmount);
+
+      state.currentInvoice = {
+        ...parsedData,
+        invoiceNumber: matchedEntry.invoiceNumber,
+        invoiceDate: matchedEntry.invoiceDate,
+        contentHash: matchedEntry.hash || primaryHash,
+        isDuplicate: true,
+        isRevoked: true,
+        manualTaxSolution: taxSolveResult.unique ? taxSolveResult.solution : null
+      };
+
+      renderInvoicePreview();
+      updateCounterUI();
+
+      showBanner(
+        'error',
+        wasAlreadyRevoked
+          ? `Rechnung ${matchedEntry.invoiceNumber} war bereits storniert`
+          : `Rechnung ${matchedEntry.invoiceNumber} erfolgreich storniert!`,
+        `Der Eintrag vom ${matchedEntry.invoiceDate} ist im Log dauerhaft als STORNIERT (revoked) markiert. Die ausgegraute Storno-PDF mit Wasserzeichen wird ausgegeben.`
+      );
+
+      if (!taxSolveResult.unique) {
+        openTaxFallbackModal(state.currentInvoice, taxSolveResult.reason);
+        return { ok: true, invoiceNumber: matchedEntry.invoiceNumber };
+      }
+
+      // Immediately output the revoked PDF upon revoking
+      generateAndDownloadPdf(state.currentInvoice);
+      return { ok: true, invoiceNumber: matchedEntry.invoiceNumber };
     }
 
     // =========================================================================
@@ -1543,13 +1779,14 @@
 
       return {
         ...inv,
+        isRevoked: Boolean(inv.isRevoked),
         rows,
         summaryRows
       };
     }
 
     // =========================================================================
-    // 9. VISUAL A4 HTML PREVIEW (UPDATED FOOTER & PAYMENT CONFIRMATION)
+    // 9. VISUAL A4 HTML PREVIEW (NORMAL & GRAYED-OUT STORNIERT MODE)
     // =========================================================================
     function renderInvoicePreview() {
       const sheet = document.getElementById('invoicePreviewSheet');
@@ -1575,123 +1812,203 @@
       const p = state.presets;
       const statusTitle = document.getElementById('currentDocTitle');
       const statusDot = document.getElementById('statusDot');
+      const revokedBadge = document.getElementById('revokedStatusBadge');
+      const downloadBtn = document.getElementById('downloadCurrentPdfBtn');
+      const downloadBtnLabel = document.getElementById('downloadBtnLabel');
 
       if (statusTitle) {
         statusTitle.textContent = `${model.invoiceNumber} · ${model.customerName} (Bestellung #${model.orderNo})`;
       }
       if (statusDot) {
-        statusDot.className = `w-2.5 h-2.5 rounded-full ${model.isDuplicate ? 'bg-amber-500' : 'bg-emerald-500'}`;
+        statusDot.className = `w-2.5 h-2.5 rounded-full ${
+          model.isRevoked ? 'bg-red-600' : (model.isDuplicate ? 'bg-amber-500' : 'bg-emerald-500')
+        }`;
+      }
+      if (revokedBadge) {
+        revokedBadge.classList.toggle('hidden', !model.isRevoked);
+      }
+      if (downloadBtn && downloadBtnLabel) {
+        if (model.isRevoked) {
+          downloadBtn.className = 'inline-flex items-center gap-2 text-xs sm:text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-lg shadow-sm transition cursor-pointer';
+          downloadBtnLabel.textContent = 'Storno-PDF herunterladen';
+        } else {
+          downloadBtn.className = 'inline-flex items-center gap-2 text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-sm transition cursor-pointer';
+          downloadBtnLabel.textContent = 'PDF-Rechnung herunterladen';
+        }
       }
 
+      // Apply grayed-out filter on the invoice content when revoked
+      const contentWrapperClass = model.isRevoked
+        ? 'flex flex-col justify-between flex-1 grayscale opacity-45 select-none'
+        : 'flex flex-col justify-between flex-1';
+
+      const watermarkOverlayHtml = model.isRevoked
+        ? `
+          <div class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center overflow-hidden">
+            <div class="-rotate-45 text-red-700/35 font-black uppercase tracking-[0.14em] text-6xl sm:text-7xl select-none whitespace-nowrap">
+              STORNIERT
+            </div>
+          </div>
+        `
+        : '';
+
       sheet.innerHTML = `
-        <!-- Top Section -->
-        <div>
-          <!-- Top Right KJP Logo -->
-          <div class="flex justify-end mb-4">
-            ${state.customLogoDataUrl
-              ? `<img src="${state.customLogoDataUrl}" alt="kjp" class="h-14 object-contain" />`
-              : `<div class="text-3xl font-extrabold tracking-tight text-slate-800">kjp</div>`
-            }
-          </div>
+        ${watermarkOverlayHtml}
+        <div class="${contentWrapperClass}">
+          <!-- Top Section -->
+          <div>
+            <!-- Top Right KJP Logo -->
+            <div class="flex justify-end mb-4">
+              ${state.customLogoDataUrl
+                ? `<img src="${model.isRevoked && state.grayLogoDataUrl ? state.grayLogoDataUrl : state.customLogoDataUrl}" alt="kjp" class="h-14 object-contain" />`
+                : `<div class="text-3xl font-extrabold tracking-tight text-slate-800">kjp</div>`
+              }
+            </div>
 
-          <!-- Address & Metadata Grid -->
-          <div class="grid grid-cols-12 gap-4 mb-8">
-            <!-- Left: Sender Line + Recipient Address -->
-            <div class="col-span-7">
-              <div class="text-[8.5px] text-slate-500 underline decoration-slate-300 mb-3">
-                ${p.senderLine}
+            <!-- Address & Metadata Grid -->
+            <div class="grid grid-cols-12 gap-4 mb-8">
+              <!-- Left: Sender Line + Recipient Address -->
+              <div class="col-span-7">
+                <div class="text-[8.5px] text-slate-500 underline decoration-slate-300 mb-3">
+                  ${p.senderLine}
+                </div>
+                <div class="text-[11px] leading-snug text-slate-900 space-y-0.5 font-normal">
+                  ${model.addressLines.map(line => `<div>${line}</div>`).join('')}
+                </div>
               </div>
-              <div class="text-[11px] leading-snug text-slate-900 space-y-0.5 font-normal">
-                ${model.addressLines.map(line => `<div>${line}</div>`).join('')}
+
+              <!-- Right: Metadata Block -->
+              <div class="col-span-5 text-[10px] leading-relaxed">
+                <div class="grid grid-cols-2 gap-x-2">
+                  <span class="text-slate-600">Rechnungs-Nr.</span>
+                  <span class="text-right font-medium">${model.invoiceNumber}</span>
+
+                  <span class="text-slate-600">Rechnungsdatum</span>
+                  <span class="text-right">${model.invoiceDate}</span>
+
+                  <span class="text-slate-600">Ihr Ansprechpartner</span>
+                  <span class="text-right">${p.contactPerson}</span>
+                </div>
               </div>
             </div>
 
-            <!-- Right: Metadata Block -->
-            <div class="col-span-5 text-[10px] leading-relaxed">
-              <div class="grid grid-cols-2 gap-x-2">
-                <span class="text-slate-600">Rechnungs-Nr.</span>
-                <span class="text-right font-medium">${model.invoiceNumber}</span>
-
-                <span class="text-slate-600">Rechnungsdatum</span>
-                <span class="text-right">${model.invoiceDate}</span>
-
-                <span class="text-slate-600">Ihr Ansprechpartner</span>
-                <span class="text-right">${p.contactPerson}</span>
+            <!-- Subject & Salutation -->
+            <div class="mb-5">
+              <h2 class="text-sm font-bold text-slate-900 mb-3">Rechnung Nr. ${model.invoiceNumber}</h2>
+              <div class="text-[10.5px] text-slate-800 space-y-1">
+                ${p.introLines.map(l => `<p>${l}</p>`).join('')}
               </div>
             </div>
-          </div>
 
-          <!-- Subject & Salutation -->
-          <div class="mb-5">
-            <h2 class="text-sm font-bold text-slate-900 mb-3">Rechnung Nr. ${model.invoiceNumber}</h2>
-            <div class="text-[10.5px] text-slate-800 space-y-1">
-              ${p.introLines.map(l => `<p>${l}</p>`).join('')}
-            </div>
-          </div>
-
-          <!-- Positions Table -->
-          <div class="mb-5">
-            <table class="w-full text-[10px] border-collapse">
-              <thead>
-                <tr class="border-y border-slate-400 text-slate-700 font-semibold bg-slate-50/70">
-                  <th class="py-1.5 text-left w-10 pl-1">Pos.</th>
-                  <th class="py-1.5 text-left">Beschreibung</th>
-                  <th class="py-1.5 text-right w-20">Menge</th>
-                  <th class="py-1.5 text-right w-24">Einzelpreis</th>
-                  <th class="py-1.5 text-right w-24 pr-1">Gesamtpreis</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-200 border-b border-slate-400">
-                ${model.rows.map(r => `
-                  <tr>
-                    <td class="py-1.5 pl-1 align-top text-slate-700">${r.pos}</td>
-                    <td class="py-1.5 align-top text-slate-900 pr-2">${r.title}</td>
-                    <td class="py-1.5 align-top text-right text-slate-700">${r.qty}</td>
-                    <td class="py-1.5 align-top text-right text-slate-700">${r.unitPrice}</td>
-                    <td class="py-1.5 pr-1 align-top text-right text-slate-900">${r.totalPrice}</td>
+            <!-- Positions Table -->
+            <div class="mb-5">
+              <table class="w-full text-[10px] border-collapse">
+                <thead>
+                  <tr class="border-y border-slate-400 text-slate-700 font-semibold bg-slate-50/70">
+                    <th class="py-1.5 text-left w-10 pl-1">Pos.</th>
+                    <th class="py-1.5 text-left">Beschreibung</th>
+                    <th class="py-1.5 text-right w-20">Menge</th>
+                    <th class="py-1.5 text-right w-24">Einzelpreis</th>
+                    <th class="py-1.5 text-right w-24 pr-1">Gesamtpreis</th>
                   </tr>
-                `).join('')}
-              </tbody>
-            </table>
+                </thead>
+                <tbody class="divide-y divide-slate-200 border-b border-slate-400">
+                  ${model.rows.map(r => `
+                    <tr>
+                      <td class="py-1.5 pl-1 align-top text-slate-700">${r.pos}</td>
+                      <td class="py-1.5 align-top text-slate-900 pr-2">${r.title}</td>
+                      <td class="py-1.5 align-top text-right text-slate-700">${r.qty}</td>
+                      <td class="py-1.5 align-top text-right text-slate-700">${r.unitPrice}</td>
+                      <td class="py-1.5 pr-1 align-top text-right text-slate-900">${r.totalPrice}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
 
-            <!-- Totals Block -->
-            <div class="mt-2 flex justify-end">
-              <div class="w-64 space-y-1 text-[10px]">
-                ${model.summaryRows.map(s => `
-                  <div class="flex justify-between ${s.bold ? 'font-bold text-slate-900 border-t border-slate-400 pt-1 text-[10.5px]' : 'text-slate-700'}">
-                    <span>${s.label}</span>
-                    <span>${s.value}</span>
-                  </div>
-                `).join('')}
+              <!-- Totals Block -->
+              <div class="mt-2 flex justify-end">
+                <div class="w-64 space-y-1 text-[10px]">
+                  ${model.summaryRows.map(s => `
+                    <div class="flex justify-between ${s.bold ? 'font-bold text-slate-900 border-t border-slate-400 pt-1 text-[10.5px]' : 'text-slate-700'}">
+                      <span>${s.label}</span>
+                      <span>${s.value}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Payment Confirmation & Closing -->
+            <div class="text-[10px] text-slate-800 space-y-1.5 mt-6">
+              <p class="font-medium">${p.paymentNote}</p>
+              <div class="pt-3">
+                <p>Mit freundlichen Grüßen</p>
+                <p class="mt-4 font-medium">${p.contactPerson}</p>
               </div>
             </div>
           </div>
 
-          <!-- Payment Confirmation & Closing -->
-          <div class="text-[10px] text-slate-800 space-y-1.5 mt-6">
-            <p class="font-medium">${p.paymentNote}</p>
-            <div class="pt-3">
-              <p>Mit freundlichen Grüßen</p>
-              <p class="mt-4 font-medium">${p.contactPerson}</p>
+          <!-- Bottom 3-Column Footer -->
+          <div class="pt-6 border-t border-slate-300 mt-8">
+            <div class="grid grid-cols-3 gap-4 text-[8.5px] text-slate-600 leading-snug">
+              <div>${p.footerCol1.map(l => `<div>${l}</div>`).join('')}</div>
+              <div>${p.footerCol2.map(l => `<div>${l}</div>`).join('')}</div>
+              <div>${p.footerCol3.map(l => `<div>${l}</div>`).join('')}</div>
             </div>
+            <div class="text-right text-[8px] text-slate-500 mt-2">1/1</div>
           </div>
-        </div>
-
-        <!-- Bottom 3-Column Footer (Without Bank Account & Without Katrin Nelius) -->
-        <div class="pt-6 border-t border-slate-300 mt-8">
-          <div class="grid grid-cols-3 gap-4 text-[8.5px] text-slate-600 leading-snug">
-            <div>${p.footerCol1.map(l => `<div>${l}</div>`).join('')}</div>
-            <div>${p.footerCol2.map(l => `<div>${l}</div>`).join('')}</div>
-            <div>${p.footerCol3.map(l => `<div>${l}</div>`).join('')}</div>
-          </div>
-          <div class="text-right text-[8px] text-slate-500 mt-2">1/1</div>
         </div>
       `;
     }
 
     // =========================================================================
-    // 10. VECTOR PDF GENERATOR VIA JSPDF (UPDATED DETAILS & 3-COL FOOTER)
+    // 10. VECTOR PDF GENERATOR VIA JSPDF (NORMAL & GRAYED-OUT STORNIERT PDF)
     // =========================================================================
+    function drawRevokedWatermarkOnPage(doc) {
+      const pageWidth = doc.internal.pageSize.getWidth();   // 210 mm
+      const pageHeight = doc.internal.pageSize.getHeight(); // 297 mm
+      const cx = pageWidth / 2;
+      const cy = pageHeight / 2;
+
+      const label = 'STORNIERT';
+      const angleDeg = 45;
+      const rad = (angleDeg * Math.PI) / 180;
+      const cosA = Math.cos(rad);
+      const sinA = Math.sin(rad);
+
+      try {
+        if (typeof doc.saveGraphicsState === 'function' && typeof doc.GState === 'function') {
+          doc.saveGraphicsState();
+          doc.setGState(new doc.GState({ opacity: 0.30 }));
+        }
+      } catch (_) {
+        // Fallback if GState is unavailable
+      }
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(74);
+      // Strong dark crimson-red for unmistakable cancellation stamp over grayed-out sheet
+      doc.setTextColor(185, 28, 28);
+
+      const textWidth = doc.getTextWidth(label);
+      // Approximate uppercase cap-height in mm for 74pt Helvetica Bold
+      const capHeight = 74 * 0.352778 * 0.72;
+
+      // Exact geometric center placement for +45° CCW rotation in jsPDF y-down coordinates
+      const x0 = cx - (textWidth / 2) * cosA + (capHeight / 2) * sinA;
+      const y0 = cy + (textWidth / 2) * sinA + (capHeight / 2) * cosA;
+
+      doc.text(label, x0, y0, { angle: angleDeg });
+
+      try {
+        if (typeof doc.restoreGraphicsState === 'function') {
+          doc.restoreGraphicsState();
+        }
+      } catch (_) {
+        // Ignore if saveGraphicsState was not called
+      }
+    }
+
     function generateAndDownloadPdf(inv) {
       const model = buildComputedInvoiceModel(inv);
       if (!model) return;
@@ -1704,14 +2021,36 @@
       });
 
       const p = state.presets;
+      const isRevoked = Boolean(model.isRevoked);
       const leftMargin = 20;
       const rightMargin = 190;
       const contentWidth = rightMargin - leftMargin;
 
-      // 1. Logo (top right, preserving exact SVG aspect ratio without distortion)
-      if (state.customLogoDataUrl) {
+      // Palette adapts cleanly when the invoice is revoked (all invoice elements grayed out)
+      const colors = isRevoked
+        ? {
+            darkText: [150, 150, 150],
+            bodyText: [165, 165, 165],
+            mutedText: [185, 185, 185],
+            strongLine: [205, 205, 205],
+            lightLine: [228, 228, 228]
+          }
+        : {
+            darkText: [15, 15, 15],
+            bodyText: [20, 20, 20],
+            mutedText: [90, 90, 90],
+            strongLine: [120, 120, 120],
+            lightLine: [220, 220, 220]
+          };
+
+      // 1. Logo (top right, preserving exact SVG aspect ratio; grayed-out if revoked)
+      const activeLogoUrl = isRevoked && state.grayLogoDataUrl
+        ? state.grayLogoDataUrl
+        : state.customLogoDataUrl;
+
+      if (activeLogoUrl) {
         try {
-          const ratio = state.logoAspectRatio || (360 / 160); // width / height
+          const ratio = state.logoAspectRatio || (360 / 160);
           const maxLogoWidth = 38;
           const maxLogoHeight = 16;
 
@@ -1724,10 +2063,11 @@
           }
 
           const logoX = rightMargin - logoW;
-          doc.addImage(state.customLogoDataUrl, 'PNG', logoX, 14, logoW, logoH);
+          doc.addImage(activeLogoUrl, 'PNG', logoX, 14, logoW, logoH);
         } catch (_) {
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(22);
+          doc.setTextColor(...colors.darkText);
           doc.text('kjp', 188, 25, { align: 'right' });
         }
       }
@@ -1735,15 +2075,15 @@
       // 2. Small Sender Line above Recipient Address
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(7.5);
-      doc.setTextColor(90, 90, 90);
+      doc.setTextColor(...colors.mutedText);
       doc.text(p.senderLine, leftMargin, 43);
-      doc.setDrawColor(180, 180, 180);
+      doc.setDrawColor(...colors.strongLine);
       doc.setLineWidth(0.2);
       doc.line(leftMargin, 44.2, leftMargin + 78, 44.2);
 
       // 3. Recipient Address
       doc.setFontSize(10);
-      doc.setTextColor(20, 20, 20);
+      doc.setTextColor(...colors.bodyText);
       let addrY = 50;
       for (const line of model.addressLines) {
         doc.text(String(line), leftMargin, addrY);
@@ -1762,9 +2102,9 @@
       doc.setFontSize(9);
       for (const [label, val] of metaPairs) {
         doc.setFont('helvetica', 'normal');
-        doc.setTextColor(70, 70, 70);
+        doc.setTextColor(...colors.mutedText);
         doc.text(label, metaXLabel, metaY);
-        doc.setTextColor(20, 20, 20);
+        doc.setTextColor(...colors.bodyText);
         doc.text(String(val), metaXVal, metaY, { align: 'right' });
         metaY += 4.8;
       }
@@ -1773,12 +2113,13 @@
       let y = Math.max(addrY, metaY) + 10;
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
-      doc.setTextColor(15, 15, 15);
+      doc.setTextColor(...colors.darkText);
       doc.text(`Rechnung Nr. ${model.invoiceNumber}`, leftMargin, y);
 
       y += 7;
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9.5);
+      doc.setTextColor(...colors.bodyText);
       for (const introLine of p.introLines) {
         doc.text(introLine, leftMargin, y);
         y += 4.8;
@@ -1786,13 +2127,14 @@
 
       // 6. Positions Table Header
       y += 4;
-      doc.setDrawColor(120, 120, 120);
+      doc.setDrawColor(...colors.strongLine);
       doc.setLineWidth(0.3);
       doc.line(leftMargin, y, rightMargin, y);
       y += 5;
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9);
+      doc.setTextColor(...colors.darkText);
       doc.text('Pos.', leftMargin + 1, y);
       doc.text('Beschreibung', leftMargin + 14, y);
       doc.text('Menge', 136, y, { align: 'right' });
@@ -1803,18 +2145,21 @@
       doc.line(leftMargin, y, rightMargin, y);
       y += 5;
 
-      // 7. Positions Table Body (supports multi-line wrapping & page breaks)
+      // 7. Positions Table Body (supports multi-line wrapping & automatic page breaks)
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9);
+      doc.setTextColor(...colors.bodyText);
 
       for (const row of model.rows) {
         const descLines = doc.splitTextToSize(row.title, 95);
         const rowHeight = Math.max(descLines.length * 4.5, 5.5);
 
         if (y + rowHeight > 240) {
-          drawFooter(doc, p, 1, 2);
           doc.addPage();
           y = 25;
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(9);
+          doc.setTextColor(...colors.bodyText);
         }
 
         doc.text(row.pos, leftMargin + 1, y);
@@ -1824,37 +2169,49 @@
         doc.text(row.totalPrice, rightMargin - 1, y, { align: 'right' });
 
         y += rowHeight;
-        doc.setDrawColor(220, 220, 220);
+        doc.setDrawColor(...colors.lightLine);
         doc.setLineWidth(0.15);
         doc.line(leftMargin, y - 2.2, rightMargin, y - 2.2);
         y += 2.5;
       }
 
       // Bottom border of table
-      doc.setDrawColor(120, 120, 120);
+      doc.setDrawColor(...colors.strongLine);
       doc.setLineWidth(0.3);
       doc.line(leftMargin, y - 2.5, rightMargin, y - 2.5);
 
       // 8. Summary Totals Block
       y += 3;
+      if (y + model.summaryRows.length * 5 > 240) {
+        doc.addPage();
+        y = 25;
+      }
+
       for (const sRow of model.summaryRows) {
         if (sRow.bold) {
-          doc.setDrawColor(120, 120, 120);
+          doc.setDrawColor(...colors.strongLine);
           doc.setLineWidth(0.25);
           doc.line(122, y - 3.2, rightMargin, y - 3.2);
           doc.setFont('helvetica', 'bold');
+          doc.setTextColor(...colors.darkText);
         } else {
           doc.setFont('helvetica', 'normal');
+          doc.setTextColor(...colors.bodyText);
         }
         doc.text(sRow.label, 122, y);
         doc.text(sRow.value, rightMargin - 1, y, { align: 'right' });
         y += 5;
       }
 
-      // 9. Payment Note ("Wir haben Ihre Zahlung dankend erhalten.") & Closing
+      // 9. Payment Note & Closing
       y += 6;
+      if (y + 24 > 250) {
+        doc.addPage();
+        y = 25;
+      }
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9.5);
+      doc.setTextColor(...colors.bodyText);
       const wrappedNote = doc.splitTextToSize(p.paymentNote, contentWidth);
       doc.text(wrappedNote, leftMargin, y);
       y += wrappedNote.length * 5 + 4;
@@ -1863,24 +2220,32 @@
       y += 9;
       doc.text(p.contactPerson, leftMargin, y);
 
-      // 10. Footer (3 Columns, no bank details)
-      drawFooter(doc, p, 1, 1);
+      // 10. Draw Footer & (if revoked) Bold Diagonal "STORNIERT" Watermark on EVERY Page
+      const totalPages = doc.internal.getNumberOfPages();
+      for (let pageNo = 1; pageNo <= totalPages; pageNo++) {
+        doc.setPage(pageNo);
+        drawFooter(doc, p, pageNo, totalPages, isRevoked);
+        if (isRevoked) {
+          drawRevokedWatermarkOnPage(doc);
+        }
+      }
 
-      // Safe filename based on invoice number and last name
+      // Safe filename based on invoice number, last name, and revocation suffix
       const cleanLastName = model.customerName.split(/\s+/).pop().replace(/[^a-zA-Z0-9äöüÄÖÜß_-]/g, '');
-      const filename = `${model.invoiceNumber}_${cleanLastName || 'Rechnung'}.pdf`;
+      const revokedSuffix = isRevoked ? '_STORNIERT' : '';
+      const filename = `${model.invoiceNumber}_${cleanLastName || 'Rechnung'}${revokedSuffix}.pdf`;
       doc.save(filename);
     }
 
-    function drawFooter(doc, p, pageNo, totalPages) {
+    function drawFooter(doc, p, pageNo, totalPages, isRevoked = false) {
       const footerTop = 266;
-      doc.setDrawColor(180, 180, 180);
+      doc.setDrawColor(isRevoked ? 215 : 180, isRevoked ? 215 : 180, isRevoked ? 215 : 180);
       doc.setLineWidth(0.2);
       doc.line(20, footerTop - 3.5, 190, footerTop - 3.5);
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(7.5);
-      doc.setTextColor(95, 95, 95);
+      doc.setTextColor(isRevoked ? 185 : 95, isRevoked ? 185 : 95, isRevoked ? 185 : 95);
 
       const cols = [p.footerCol1, p.footerCol2, p.footerCol3];
       const colX = [20, 78, 138];
@@ -1941,7 +2306,7 @@
               <span class="block sm:inline sm:ml-1.5 opacity-90">${message}</span>
             </div>
           </div>
-          <button type="button" id="closeBannerBtn" class="opacity-60 hover:opacity-100 p-1">
+          <button type="button" id="closeBannerBtn" class="opacity-60 hover:opacity-100 p-1 cursor-pointer">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
@@ -1954,12 +2319,12 @@
     }
 
     // =========================================================================
-    // 12. DOM BINDINGS (NO INITIAL CUSTOMER DATA)
+    // 12. DOM BINDINGS (MAIN DROP ZONE + PROBLEM MELDEN MODAL + GITHUB SYNC)
     // =========================================================================
     window.addEventListener('DOMContentLoaded', async () => {
       if (window.lucide) window.lucide.createIcons();
 
-      // GitHub Token Modal Logic (registered before initStorage so a 404 reset can open it immediately)
+      // GitHub Token Modal Logic
       const githubModal = document.getElementById('githubTokenModal');
       const githubTokenInput = document.getElementById('githubTokenInput');
       const githubModalStatus = document.getElementById('githubModalStatus');
@@ -1991,7 +2356,168 @@
       await initLogo();
       await initStorage();
 
-      // File Drag & Drop bindings
+      // -----------------------------------------------------------------------
+      // Problem melden Modal Controls
+      // -----------------------------------------------------------------------
+      const problemModal = document.getElementById('problemReportModal');
+      const problemChoiceView = document.getElementById('problemChoiceView');
+      const problemContactView = document.getElementById('problemContactView');
+      const problemRevokeView = document.getElementById('problemRevokeView');
+      const revokeModalStatus = document.getElementById('revokeModalStatus');
+
+      function showProblemModalView(viewName) {
+        problemChoiceView.classList.toggle('hidden', viewName !== 'choice');
+        problemContactView.classList.toggle('hidden', viewName !== 'contact');
+        problemRevokeView.classList.toggle('hidden', viewName !== 'revoke');
+        if (viewName !== 'revoke' && revokeModalStatus) {
+          revokeModalStatus.className = 'hidden';
+          revokeModalStatus.textContent = '';
+        }
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function openProblemModal() {
+        showProblemModalView('choice');
+        problemModal.classList.remove('hidden');
+        problemModal.classList.add('flex');
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function closeProblemModal() {
+        problemModal.classList.add('hidden');
+        problemModal.classList.remove('flex');
+        showProblemModalView('choice');
+      }
+
+      function setRevokeModalStatus(type, text) {
+        if (!revokeModalStatus) return;
+        const styleMap = {
+          error: 'rounded-xl p-3.5 text-xs font-medium border bg-red-50 text-red-800 border-red-200 block',
+          warning: 'rounded-xl p-3.5 text-xs font-medium border bg-amber-50 text-amber-900 border-amber-200 block',
+          info: 'rounded-xl p-3.5 text-xs font-medium border bg-blue-50 text-blue-800 border-blue-200 block'
+        };
+        revokeModalStatus.className = styleMap[type] || styleMap.info;
+        revokeModalStatus.textContent = text;
+      }
+
+      document.getElementById('reportProblemBtn')?.addEventListener('click', openProblemModal);
+      document.getElementById('closeProblemModalBtn')?.addEventListener('click', closeProblemModal);
+      document.getElementById('closeAfterContactBtn')?.addEventListener('click', closeProblemModal);
+      document.getElementById('cancelRevokeBtn')?.addEventListener('click', closeProblemModal);
+
+      document.getElementById('problemNotWorkingBtn')?.addEventListener('click', () => {
+        showProblemModalView('contact');
+      });
+      document.getElementById('problemRevokeBtn')?.addEventListener('click', () => {
+        showProblemModalView('revoke');
+      });
+      document.getElementById('backFromContactBtn')?.addEventListener('click', () => {
+        showProblemModalView('choice');
+      });
+      document.getElementById('backFromRevokeBtn')?.addEventListener('click', () => {
+        showProblemModalView('choice');
+      });
+
+      // Close Problem Modal when clicking outside the dialog box
+      problemModal?.addEventListener('click', (e) => {
+        if (e.target === problemModal) closeProblemModal();
+      });
+
+      // -----------------------------------------------------------------------
+      // Revocation Drag & Drop Bindings inside Problem Modal
+      // -----------------------------------------------------------------------
+      const revokeDropZone = document.getElementById('revokeDropZone');
+      const revokeFileInput = document.getElementById('revokeFileInput');
+
+      revokeDropZone?.addEventListener('click', () => revokeFileInput.click());
+
+      ['dragenter', 'dragover'].forEach(evtName => {
+        revokeDropZone?.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          revokeDropZone.classList.add('revoke-drop-zone-active');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evtName => {
+        revokeDropZone?.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          revokeDropZone.classList.remove('revoke-drop-zone-active');
+        });
+      });
+
+      revokeDropZone?.addEventListener('drop', async (e) => {
+        const files = Array.from(e.dataTransfer?.files || []);
+        await handleRevokeFiles(files);
+      });
+
+      revokeFileInput?.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        await handleRevokeFiles(files);
+        revokeFileInput.value = '';
+      });
+
+      async function handleRevokeFiles(files) {
+        const pdfFiles = files.filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+        if (pdfFiles.length === 0) {
+          setRevokeModalStatus('error', 'Ungültiges Dateiformat: Bitte wähle eine gültige PDF-Bestellbestätigung aus.');
+          return;
+        }
+
+        setRevokeModalStatus('info', 'Gleiche Beleg mit dem GitHub-Log ab…');
+        await syncFromGitHub({ allowCreateIfMissing: false });
+
+        if (!state.githubToken) {
+          state.pendingRevokeFilesAfterToken = pdfFiles;
+          closeProblemModal();
+          openGithubModal('Bitte gib deinen GitHub-Token ein, um Rechnungen im GitHub-Log als storniert markieren zu können.');
+          return;
+        }
+
+        let anySuccess = false;
+        let lastErrorMessage = '';
+
+        for (const file of pdfFiles) {
+          try {
+            const buffer = await file.arrayBuffer();
+            const { allLines, rawContentTokensForHash } = await extractLinesFromPdfBuffer(buffer);
+            const parsedData = parseReceiptTextLines(allLines);
+
+            if (!parsedData.isValidReceipt) {
+              lastErrorMessage = `Rechnungsdaten konnten nicht ausgelesen werden (${file.name}). Bitte lade ausschließlich unveränderte Original-SumUp-Belege als PDF hoch. Falls du einen korrekten SumUp-Beleg hochgeladen hast, kontaktiere bitte Jan über Sabine Ahrens-Eipper.`;
+              continue;
+            }
+
+            const hashBundle = await computeReceiptHashes(rawContentTokensForHash, allLines, parsedData);
+            const result = await processRevokeReceiptData(parsedData, hashBundle, file.name);
+
+            if (result.ok) {
+              anySuccess = true;
+            } else if (result.reason === 'missing_token') {
+              state.pendingRevokeFilesAfterToken = pdfFiles;
+              closeProblemModal();
+              openGithubModal('Bitte gib deinen GitHub-Token ein, um das GitHub-Log zu aktualisieren.');
+              return;
+            } else {
+              lastErrorMessage = result.message || 'Beleg konnte nicht im Log gefunden werden.';
+            }
+          } catch (err) {
+            console.error('Fehler beim Stornieren der PDF:', err);
+            lastErrorMessage = `Fehler beim Lesen von ${file.name}. Bitte lade ausschließlich unveränderte Original-SumUp-Belege als PDF hoch. Falls du einen korrekten SumUp-Beleg hochgeladen hast, kontaktiere bitte Jan über Sabine Ahrens-Eipper.`;
+          }
+        }
+
+        if (anySuccess && !lastErrorMessage) {
+          closeProblemModal();
+        } else if (lastErrorMessage) {
+          setRevokeModalStatus('error', lastErrorMessage);
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // Main File Drag & Drop Bindings
+      // -----------------------------------------------------------------------
       const dropZone = document.getElementById('dropZone');
       const fileInput = document.getElementById('fileInput');
 
@@ -2054,6 +2580,11 @@
             state.pendingFilesAfterToken = null;
             await handleUploadedFiles(pending);
           }
+          if (state.pendingRevokeFilesAfterToken) {
+            const pendingRevoke = state.pendingRevokeFilesAfterToken;
+            state.pendingRevokeFilesAfterToken = null;
+            await handleRevokeFiles(pendingRevoke);
+          }
         } else if (githubModalStatus) {
           githubModalStatus.textContent = 'Zugriff fehlgeschlagen. Bitte prüfe, ob der Token Schreibrechte (Contents: Read & Write) für Diskettencoder/KJP hat.';
           githubModalStatus.className = 'text-xs font-medium rounded-lg p-2.5 bg-red-50 text-red-800 border border-red-200 block';
@@ -2079,7 +2610,6 @@
           return;
         }
 
-        // Always verify with GitHub first so deleting `hash-log.json` resets immediately
         await syncFromGitHub({ allowCreateIfMissing: false });
 
         if (!state.githubToken) {
@@ -2116,7 +2646,7 @@
         }
       }
 
-      // Fallback Tax Modal Controls (Only triggered automatically on ambiguity)
+      // Fallback Tax Modal Controls
       document.getElementById('closeTaxModalBtn').addEventListener('click', closeTaxFallbackModal);
 
       document.getElementById('applyTaxModalBtn').addEventListener('click', () => {
